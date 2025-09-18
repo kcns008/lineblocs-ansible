@@ -1,0 +1,109 @@
+---
+# DNS configuration tasks - Performance Optimized
+- name: Check if DNS utilities are already installed
+  command: which dig
+  register: dig_check
+  changed_when: false
+  failed_when: false
+
+- name: Install DNS utilities only if needed
+  apt:
+    name:
+      - dnsutils
+      - curl
+    state: present
+  when: dig_check.rc != 0
+
+- name: Check if DNS records exist with parallel execution
+  command: "dig +short {{ item }}.{{ deployment_domain }}"
+  register: dns_check
+  loop:
+    - ""
+    - "app"
+    - "editor"
+    - "call-route-editor"
+    - "internals"
+    - "dbeditor"
+  ignore_errors: yes
+  async: 30
+  poll: 0
+
+- name: Wait for DNS checks to complete
+  async_status:
+    jid: "{{ item.ansible_job_id }}"
+  register: dns_results
+  loop: "{{ dns_check.results }}"
+  when: item.ansible_job_id is defined
+  retries: 3
+  delay: 2
+  until: dns_results.finished
+
+- name: Display DNS check results
+  debug:
+    msg: |
+      DNS Configuration Check:
+      {% for result in dns_results.results %}
+      {{ result.item.item }}.{{ deployment_domain }}: {% if result.stdout %}✓ ({{ result.stdout }}) {% else %}✗ (No record found){% endif %}
+      {% endfor %}
+  when: dns_results.results is defined
+
+- name: Create DNS configuration script
+  template:
+    src: dns-config.sh.j2
+    dest: "{{ deployment_path }}/dns-config.sh"
+    mode: '0755'
+  when: configure_dns | default(false)
+
+- name: Display DNS configuration instructions
+  debug:
+    msg: |
+      DNS Configuration Required:
+      Please ensure the following DNS records point to {{ ansible_default_ipv4.address }}:
+
+      A Records:
+      - {{ deployment_domain }} -> {{ ansible_default_ipv4.address }}
+      - app.{{ deployment_domain }} -> {{ ansible_default_ipv4.address }}
+      - editor.{{ deployment_domain }} -> {{ ansible_default_ipv4.address }}
+      - call-route-editor.{{ deployment_domain }} -> {{ ansible_default_ipv4.address }}
+      - internals.{{ deployment_domain }} -> {{ ansible_default_ipv4.address }}
+      - dbeditor.{{ deployment_domain }} -> {{ ansible_default_ipv4.address }}
+
+      Note: DNS propagation may take up to 24 hours.
+
+- name: Create DNS monitoring script
+  copy:
+    content: |
+      #!/bin/bash
+      # DNS monitoring script for Lineblocs
+      DOMAINS=("" "app" "editor" "call-route-editor" "internals" "dbeditor")
+      BASE_DOMAIN="{{ deployment_domain }}"
+      LOG_FILE="{{ deployment_path }}/logs/dns_monitor.log"
+      
+      mkdir -p "$(dirname "$LOG_FILE")"
+      
+      for domain in "${DOMAINS[@]}"; do
+          full_domain="${domain}.${BASE_DOMAIN}"
+          if [ -z "$domain" ]; then
+              full_domain="$BASE_DOMAIN"
+          fi
+          
+          ip=$(dig +short "$full_domain" | head -1)
+          timestamp=$(date '+%Y-%m-%d %H:%M:%S')
+          
+          if [ -n "$ip" ]; then
+              echo "[$timestamp] DNS OK: $full_domain -> $ip" >> "$LOG_FILE"
+          else
+              echo "[$timestamp] DNS FAIL: $full_domain - No record found" >> "$LOG_FILE"
+          fi
+      done
+    dest: "{{ deployment_path }}/dns-monitor.sh"
+    mode: '0755'
+
+- name: Add DNS monitoring to crontab
+  cron:
+    name: "Lineblocs DNS Monitoring"
+    minute: "*/30"
+    job: "{{ deployment_path }}/dns-monitor.sh"
+    user: "{{ ansible_user }}"
+    state: present
+  when: configure_dns | default(false)

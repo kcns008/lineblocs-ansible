@@ -1,0 +1,127 @@
+# Test Configuration for Lineblocs Ansible Playbook
+# This file contains configuration for automated testing
+
+# Test execution settings
+execution:
+  inventory: inventory-test.ini
+  playbook: deploy.yml
+  timeout: 3600  # seconds
+  parallel: true
+  verbose: false
+
+# Test categories to run
+test_categories:
+  - syntax
+  - unit
+  - integration
+  - security
+  - performance
+
+# Specific test configurations
+tests:
+  syntax:
+    - playbook_syntax
+    - ansible_lint
+    - yaml_lint
+  
+  unit:
+    - connectivity
+    - docker
+    - lineblocs
+    - environment
+    - dns
+  
+  integration:
+    - dry_run
+    - full_deployment
+    - service_health
+    - network_connectivity
+  
+  security:
+    - ssh_config
+    - firewall_status
+    - env_permissions
+    - ssl_certificates
+  
+  performance:
+    - system_resources
+    - docker_performance
+    - deployment_time
+
+# Test environment setup
+environment:
+  setup_script: setup_test_env.sh
+  cleanup_script: cleanup_test_env.sh
+  test_domain: "test.lineblocs.local"
+  test_email: "test@example.com"
+
+# Reporting settings
+reporting:
+  output_format: ["html", "json"]
+  output_file: "test_report"
+  include_logs: true
+  include_metrics: true
+
+# Performance thresholds
+performance:
+  max_deployment_time: 1800  # seconds
+  max_memory_usage: 80      # percentage
+  max_cpu_usage: 90         # percentage
+  max_disk_usage: 85        # percentage
+
+# Security checks
+security:
+  enforce_strict_permissions: true
+  check_default_passwords: true
+  validate_ssl_certificates: true
+  check_firewall_rules: true
+
+# Notification settings
+notifications:
+  email:
+    enabled: false
+    recipients: []
+    smtp_server: ""
+    smtp_port: 587
+    smtp_username: ""
+    smtp_password: ""
+  
+  webhook:
+    enabled: false
+    url: ""
+  
+  slack:
+    enabled: false
+    webhook_url: ""
+    channel: "#ansible-tests"
+
+# CI/CD integration
+ci_cd:
+  gitlab_ci:
+    enabled: false
+    pipeline_file: ".gitlab-ci.yml"
+  
+  github_actions:
+    enabled: false
+    workflow_file: ".github/workflows/test.yml"
+  
+  jenkins:
+    enabled: false
+    jenkinsfile: "Jenkinsfile"
+
+# Test data generation
+test_data:
+  generate_random_data: true
+  data_size: "small"  # small, medium, large
+  
+# Logging configuration
+logging:
+  level: "INFO"
+  file: "ansible_tests.log"
+  format: "%(asctime)s - %(levelname)s - %(message)s"
+  
+# Retry settings
+retry:
+  max_attempts: 3
+  delay: 5
+  backoff_factor: 2

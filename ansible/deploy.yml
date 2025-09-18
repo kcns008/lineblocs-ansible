@@ -1,0 +1,80 @@
+---
+# Ansible playbook for deploying Lineblocs on Ubuntu VMs using Docker Compose
+- name: Deploy Lineblocs VoIP Platform
+  hosts: lineblocs_servers
+  become: yes
+  vars_files:
+    - vars/main.yml
+    # Include cloud-specific variables if they exist (optional)
+    - [vars/aws.yml, vars/aws.yml]
+    - [vars/gcp.yml, vars/gcp.yml]
+    - [vars/azure.yml, vars/azure.yml]
+    - [vars/linode.yml, vars/linode.yml]
+  
+  # Performance optimizations
+  serial: 1  # Deploy one host at a time to avoid resource contention
+  strategy: free  # Allow tasks to run independently on each host
+  gather_facts: no  # Skip facts gathering until needed
+  
+  pre_tasks:
+    - name: Update apt cache with optimized settings
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+      when: ansible_os_family == "Debian"
+    
+    - name: Gather only necessary facts
+      setup:
+        gather_subset:
+          - min
+          - network
+          - hardware
+    
+    - name: Check system resources for deployment
+      block:
+        - name: Check available disk space
+          command: df -h /opt
+          register: disk_space
+          changed_when: false
+        
+        - name: Check available memory
+          command: free -h
+          register: memory
+          changed_when: false
+        
+        - name: Display system resources
+          debug:
+            msg: |
+              System Resources:
+              Disk space: {{ disk_space.stdout }}
+              Memory: {{ memory.stdout }}
+      
+      rescue:
+        - name: Resource check failed
+          debug:
+            msg: "Warning: Unable to check system resources, proceeding with deployment"
+
+  roles:
+    - docker
+    - lineblocs
+    - environment
+    - dns
+
+  post_tasks:
+    - name: Display deployment completion message
+      debug:
+        msg: |
+          Lineblocs deployment completed successfully!
+          Access your deployment at:
+          - Main site: https://{{ deployment_domain }}
+          - User app: https://app.{{ deployment_domain }}
+          - Editor: https://editor.{{ deployment_domain }}
+          - Call route editor: https://call-route-editor.{{ deployment_domain }}
+          - Internal API: https://internals.{{ deployment_domain }}
+          - Database admin: https://dbeditor.{{ deployment_domain }}
+
+          Next steps:
+          1. Verify DNS propagation (may take up to 24 hours)
+          2. Test SSL certificate generation
+          3. Configure VoIP endpoints and trunks
+          4. Set up monitoring and backups

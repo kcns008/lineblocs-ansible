@@ -1,0 +1,74 @@
+# Main variables for Lineblocs deployment - Performance Optimized
+---
+# Deployment configuration
+deployment_path: "/opt/lineblocs"
+deployment_branch: "main"
+lineblocs_version: "master"
+
+# Performance optimization settings
+enable_performance_tuning: true
+enable_monitoring: true
+enable_log_rotation: true
+enable_dns_monitoring: true
+
+# Domain configuration
+deployment_domain: "yourdomain.com"
+letsencrypt_email: "admin@yourdomain.com"
+
+# Database configuration
+db_host: "mysqldb"  # Use external DB host if not using included MySQL
+db_user: "root_lineblocs"
+db_name: "lineblocs"
+db_opensips_database: "opensips"
+db_port: "3306"
+mariadb_port_host: "0.0.0.0:23306"
+
+# Docker performance settings
+docker_log_max_size: "10m"
+docker_log_max_files: "3"
+docker_storage_driver: "overlay2"
+docker_memory_limit: "2g"
+docker_cpu_limit: "1.0"
+
+# Security keys (will be auto-generated if not provided)
+# lineblocs_key: "your-secure-key-here"
+# db_password: "your-db-password"
+# db_root_password: "your-db-root-password"
+
+# VoIP Configuration
+rtpproxy_ipv4: "127.0.0.1"
+
+# Asterisk Manager Interface (AMI)
+ami_host: "127.0.0.1"
+ami_port: "5038"
+ami_user: "ami"
+# ami_password: "your-ami-password"
+
+# Asterisk REST Interface (ARI)
+ari_username: "ariuser"
+ari_host: "127.0.0.1"
+ari_port: "8088"
+ari_use_proxy: "false"
+ari_log_level: "INFO"
+# ari_password: "your-ari-password"
+
+# Deployment options
+configure_dns: false  # Set to true to generate DNS config script
+use_external_db: false  # Set to true if using external MySQL database
+enable_ssl: true
+enable_backup: true
+
+# System optimization settings
+vm_swappiness: "10"
+vm_vfs_cache_pressure: "50"
+net_core_somaxconn: "65535"
+net_ipv4_tcp_max_syn_backlog: "65535"
+net_ipv4_tcp_tw_reuse: "1"
+
+# Resource monitoring
+monitor_disk_usage: true
+monitor_memory_usage: true
+monitor_cpu_usage: true
+alert_threshold_disk: "80"
+alert_threshold_memory: "85"
+alert_threshold_cpu: "90"

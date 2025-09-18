@@ -1,0 +1,162 @@
+---
+stages:
+  - test
+  - validate
+  - deploy
+
+variables:
+  ANSIBLE_FORCE_COLOR: "true"
+
+before_script:
+  - pip install ansible ansible-lint yamllint pytest-testinfra
+
+# Syntax and linting tests
+syntax_check:
+  stage: test
+  script:
+    - ansible-playbook --syntax-check deploy.yml
+    - ansible-lint deploy.yml
+    - yamllint deploy.yml
+    - yamllint vars/*.yml
+  only:
+    - merge_requests
+    - main
+    - develop
+
+# Unit tests
+unit_tests:
+  stage: test
+  script:
+    - python3 run_tests.py --config test_config.yml --categories syntax unit
+  artifacts:
+    reports:
+      junit: test-results.xml
+    paths:
+      - test_report.html
+      - test_results.json
+    expire_in: 1 week
+  only:
+    - merge_requests
+    - main
+    - develop
+
+# Integration tests
+integration_tests:
+  stage: test
+  script:
+    - ./setup_test_env.sh
+    - python3 run_tests.py --config test_config.yml --categories integration
+    - ./cleanup_test_env.sh
+  artifacts:
+    reports:
+      junit: test-results.xml
+    paths:
+      - test_report.html
+      - test_results.json
+    expire_in: 1 week
+  only:
+    - main
+    - develop
+  when: manual
+
+# Security tests
+security_tests:
+  stage: test
+  script:
+    - python3 run_tests.py --config test_config.yml --categories security
+  artifacts:
+    reports:
+      junit: test-results.xml
+    paths:
+      - test_report.html
+      - test_results.json
+    expire_in: 1 week
+  only:
+    - merge_requests
+    - main
+    - develop
+
+# Performance tests
+performance_tests:
+  stage: test
+  script:
+    - python3 run_tests.py --config test_config.yml --categories performance
+  artifacts:
+    reports:
+      junit: test-results.xml
+    paths:
+      - test_report.html
+      - test_results.json
+    expire_in: 1 week
+  only:
+    - main
+    - develop
+  when: manual
+
+# Deployment validation
+deployment_validation:
+  stage: validate
+  script:
+    - echo "Validating deployment readiness..."
+    - ansible-playbook -i inventory-test.ini --check deploy.yml
+    - echo "Deployment validation completed successfully!"
+  only:
+    - main
+    - develop
+  when: manual
+
+# Production deployment
+production_deployment:
+  stage: deploy
+  script:
+    - echo "Starting production deployment..."
+    - ansible-playbook -i inventory.ini deploy.yml
+    - echo "Production deployment completed successfully!"
+  only:
+    - main
+  when: manual
+  environment:
+    name: production
+    url: https://yourdomain.com
+
+# Staging deployment
+staging_deployment:
+  stage: deploy
+  script:
+    - echo "Starting staging deployment..."
+    - ansible-playbook -i inventory-staging.ini deploy.yml
+    - echo "Staging deployment completed successfully!"
+  only:
+    - develop
+  when: manual
+  environment:
+    name: staging
+    url: https://staging.yourdomain.com
+
+# Generate test report
+generate_report:
+  stage: test
+  script:
+    - python3 run_tests.py --config test_config.yml --categories syntax unit security
+    - echo "Test report generated successfully!"
+  artifacts:
+    paths:
+      - test_report.html
+      - test_results.json
+    expire_in: 1 week
+  only:
+    - merge_requests
+    - main
+    - develop
+
+# Cleanup test environment
+cleanup:
+  stage: test
+  script:
+    - ./cleanup_test_env.sh
+    - echo "Test environment cleaned up successfully!"
+  when: always
+  only:
+    - merge_requests
+    - main
+    - develop

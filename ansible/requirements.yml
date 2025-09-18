@@ -1,0 +1,10 @@
+---
+# Ansible requirements for Lineblocs deployment
+collections:
+  - name: community.docker
+    version: ">=3.0.0"
+  - name: community.general
+    version: ">=6.0.0"
+
+roles:
+  # No external roles required - all roles are included in this repository

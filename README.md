@@ -1,5 +1,37 @@
 # Deploy Lineblocs with Docker compose
 
+This repository provides multiple deployment methods for Lineblocs VoIP platform:
+
+## 🚀 Quick Deployment Options
+
+### Option 1: Ansible Automated Deployment (Recommended)
+
+For automated deployment on Ubuntu VMs:
+
+```bash
+# 1. Install Ansible on your control machine
+pip install ansible
+
+# 2. Clone and configure
+git clone https://github.com/Lineblocs/docker-deployment.git
+cd docker-deployment
+
+# 3. Configure your servers (edit ansible/inventory.ini)
+# 4. Configure variables (edit ansible/vars/main.yml)
+# 5. Deploy
+cd ansible && ./deploy.sh
+```
+
+**Cloud-Specific Deployment Scripts:**
+- **AWS EC2:** `./deploy-aws.sh` (includes AWS-specific checks)
+- **GCP:** Use `./deploy.sh` with `vars/gcp.yml`
+- **Azure:** Use `./deploy.sh` with `vars/azure.yml`
+- **Linode:** Use `./deploy.sh` with `vars/linode.yml`
+
+See [ansible/ANSIBLE_README.md](ansible/ANSIBLE_README.md) for detailed cloud deployment instructions.
+
+### Option 2: Manual Docker Compose Deployment
+
 Example of use:
 
 ### Step 1 - Clone repositories

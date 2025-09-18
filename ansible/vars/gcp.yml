@@ -1,0 +1,40 @@
+# GCP-specific variables for Lineblocs deployment
+---
+# GCP Cloud Configuration
+deployment_domain: "yourdomain.com"
+letsencrypt_email: "admin@yourdomain.com"
+
+# GCP Networking
+rtpproxy_ipv4: "127.0.0.1"  # Use internal IP for better performance
+
+# Database Configuration (use Cloud SQL for production)
+use_external_db: false  # Set to true when using Cloud SQL
+# db_host: "lineblocs-db:us-central1:lineblocs-instance"
+
+# GCP-specific settings
+lineblocs_version: "master"
+gcp_project: "your-gcp-project"
+gcp_region: "us-central1"
+gcp_zone: "us-central1-a"
+
+# Security (will be auto-generated if not set)
+# lineblocs_key: "your-secure-64-char-key"
+# db_password: "your-secure-db-password"
+# db_root_password: "your-secure-root-password"
+# ami_password: "your-secure-ami-password"
+# ari_password: "your-secure-ari-password"
+
+# GCP Resource Labels
+gcp_labels:
+  environment: "production"
+  project: "lineblocs"
+  owner: "your-team"
+
+# Monitoring
+enable_cloud_monitoring: true
+cloud_monitoring_workspace: "lineblocs-monitoring"
+
+# Backup Configuration
+backup_schedule: "daily"
+backup_retention_days: 30
+gcs_backup_bucket: "lineblocs-backups-{{ gcp_project }}"

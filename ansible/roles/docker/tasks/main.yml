@@ -1,0 +1,105 @@
+---
+# Docker installation and configuration tasks - Performance Optimized
+- name: Check if Docker is already installed
+  command: docker --version
+  register: docker_check
+  changed_when: false
+  failed_when: false
+
+- name: Skip Docker installation if already present
+  meta: end_host
+  when: docker_check.rc == 0
+
+- name: Install required packages with parallel execution
+  apt:
+    name:
+      - apt-transport-https
+      - ca-certificates
+      - curl
+      - gnupg
+      - lsb-release
+      - software-properties-common
+    state: present
+    update_cache: yes
+    cache_valid_time: 86400  # 24 hours cache
+
+- name: Add Docker GPG key with timeout and retries
+  apt_key:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    state: present
+    validate_certs: yes
+  register: gpg_key_result
+  until: gpg_key_result is succeeded
+  retries: 3
+  delay: 10
+
+- name: Add Docker repository
+  apt_repository:
+    repo: "deb [arch=amd64] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
+    state: present
+    filename: docker
+    update_cache: yes
+
+- name: Install Docker CE components in a single transaction
+  apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-compose-plugin
+    state: present
+    install_recommends: no
+
+- name: Download Docker Compose v2 with progress indication
+  get_url:
+    url: https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64
+    dest: /usr/local/bin/docker-compose
+    mode: '0755'
+    timeout: 300
+    validate_certs: yes
+  register: compose_download
+  until: compose_download is succeeded
+  retries: 3
+  delay: 5
+
+- name: Create docker group if not exists
+  group:
+    name: docker
+    state: present
+    system: yes
+
+- name: Add user to docker group
+  user:
+    name: "{{ ansible_user }}"
+    groups: docker
+    append: yes
+  notify: restart docker
+
+- name: Configure Docker daemon for performance
+  copy:
+    content: |
+      {
+        "log-driver": "json-file",
+        "log-opts": {
+          "max-size": "10m",
+          "max-file": "3"
+        },
+        "storage-driver": "overlay2",
+        "exec-opts": ["native.cgroupdriver=cgroupfs"]
+      }
+    dest: /etc/docker/daemon.json
+    mode: '0644'
+  notify: restart docker
+
+- name: Start and enable Docker service
+  systemd:
+    name: docker
+    state: started
+    enabled: yes
+    daemon_reload: yes
+
+- name: Install Python Docker module for Ansible
+  pip:
+    name: docker
+    state: present
+    extra_args: --no-cache-dir

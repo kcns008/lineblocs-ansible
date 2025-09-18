@@ -1,0 +1,25 @@
+# Staging environment variables
+---
+deployment_domain: "lineblocs-staging.example.com"
+letsencrypt_email: "admin@example.com"
+lineblocs_version: "master"  # Use latest for staging
+
+# Included MySQL for staging
+use_external_db: false
+db_host: "mysqldb"
+db_user: "root_lineblocs"
+db_name: "lineblocs"
+db_opensips_database: "opensips"
+
+# Staging passwords (still change these)
+db_password: "staging_db_password_123"
+db_root_password: "staging_root_password_123"
+lineblocs_key: "staging_lineblocs_key_64_chars_hex_format_here"
+
+# VoIP configuration
+rtpproxy_ipv4: "127.0.0.1"
+ami_password: "staging_ami_password"
+ari_password: "staging_ari_password"
+
+# Staging settings
+ari_log_level: "INFO"

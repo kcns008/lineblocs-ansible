@@ -1,0 +1,111 @@
+---
+# Environment configuration tasks - Performance Optimized
+- name: Check if .env file exists
+  stat:
+    path: "{{ deployment_path }}/.env"
+  register: env_file
+
+- name: Copy .env.example to .env if not exists
+  copy:
+    src: "{{ deployment_path }}/.env.example"
+    dest: "{{ deployment_path }}/.env"
+    remote_src: yes
+    mode: '0644'
+    backup: yes
+  when: not env_file.stat.exists
+
+- name: Configure .env file with optimized batch operations
+  block:
+    - name: Configure basic environment variables
+      lineinfile:
+        path: "{{ deployment_path }}/.env"
+        regexp: "^{{ item.key }}="
+        line: "{{ item.key }}={{ item.value }}"
+        state: present
+        backup: yes
+      loop:
+        - { key: "VERSION", value: "{{ lineblocs_version | default('master') }}" }
+        - { key: "LETSENCRYPT_EMAIL", value: "{{ letsencrypt_email }}" }
+        - { key: "DEPLOYMENT_DOMAIN", value: "{{ deployment_domain }}" }
+        - { key: "CONFIG_DB_HOST", value: "{{ db_host | default('mysqldb') }}" }
+        - { key: "CONFIG_DB_USER", value: "{{ db_user | default('root_lineblocs') }}" }
+        - { key: "CONFIG_DB_NAME", value: "{{ db_name | default('lineblocs') }}" }
+        - { key: "CONFIG_DB_OPENSIPS_DATABASE", value: "{{ db_opensips_database | default('opensips') }}" }
+        - { key: "CONFIG_DB_PORT", value: "{{ db_port | default('3306') }}" }
+        - { key: "MARIADB_PORT_HOST", value: "{{ mariadb_port_host | default('0.0.0.0:23306') }}" }
+        - { key: "RTPPROXY_IPV4", value: "{{ rtpproxy_ipv4 | default('127.0.0.1') }}" }
+        - { key: "AMI_HOST", value: "{{ ami_host | default('127.0.0.1') }}" }
+        - { key: "AMI_PORT", value: "{{ ami_port | default('5038') }}" }
+        - { key: "AMI_USER", value: "{{ ami_user | default('ami') }}" }
+        - { key: "ARI_USERNAME", value: "{{ ari_username | default('ariuser') }}" }
+        - { key: "ARI_HOST", value: "{{ ari_host | default('127.0.0.1') }}" }
+        - { key: "ARI_PORT", value: "{{ ari_port | default('8088') }}" }
+        - { key: "ARI_USE_PROXY", value: "{{ ari_use_proxy | default('false') }}" }
+        - { key: "ARI_LOG_LEVEL", value: "{{ ari_log_level | default('INFO') }}" }
+
+    - name: Generate secure LINEBLOCS_KEY if not provided
+      command: openssl rand -hex 32
+      register: generated_key
+      changed_when: false
+      when: lineblocs_key is not defined
+
+    - name: Set generated LINEBLOCS_KEY
+      lineinfile:
+        path: "{{ deployment_path }}/.env"
+        regexp: "^LINEBLOCS_KEY="
+        line: "LINEBLOCS_KEY={{ generated_key.stdout }}"
+        state: present
+      when: lineblocs_key is not defined
+
+    - name: Generate secure random passwords if not provided
+      command: openssl rand -base64 16
+      register: random_password
+      changed_when: false
+      loop:
+        - db_password
+        - db_root_password
+        - ami_password
+        - ari_password
+      when: vars[item] is not defined
+
+    - name: Set generated passwords with proper mapping
+      lineinfile:
+        path: "{{ deployment_path }}/.env"
+        regexp: "^{{ item.password_var }}="
+        line: "{{ item.password_var }}={{ item.password_value }}"
+        state: present
+      loop: 
+        - { password_var: "CONFIG_DB_PASSWORD", password_value: "{{ db_password | default(random_password.results[0].stdout if random_password.results is defined else lookup('password', '/dev/null length=16 chars=ascii_letters,digits')) }}" }
+        - { password_var: "CONFIG_DB_ROOT_PASSWORD", password_value: "{{ db_root_password | default(random_password.results[1].stdout if random_password.results is defined else lookup('password', '/dev/null length=16 chars=ascii_letters,digits')) }}" }
+        - { password_var: "AMI_PASS", password_value: "{{ ami_password | default(random_password.results[2].stdout if random_password.results is defined else lookup('password', '/dev/null length=16 chars=ascii_letters,digits')) }}" }
+        - { password_var: "ARI_PASSWORD", password_value: "{{ ari_password | default(random_password.results[3].stdout if random_password.results is defined else lookup('password', '/dev/null length=16 chars=ascii_letters,digits')) }}" }
+
+    - name: Set final permissions on .env file
+      file:
+        path: "{{ deployment_path }}/.env"
+        mode: '0600'
+        owner: "{{ ansible_user }}"
+        group: "{{ ansible_user }}"
+
+    - name: Validate .env file syntax
+      command: bash -c "source {{ deployment_path }}/.env && echo 'Environment file is valid'"
+      changed_when: false
+      register: env_validation
+      failed_when: env_validation.rc != 0
+
+    - name: Display environment validation result
+      debug:
+        msg: "Environment file validation: {{ 'Success' if env_validation.rc == 0 else 'Failed' }}"
+
+  rescue:
+    - name: Environment configuration failed
+      debug:
+        msg: "Failed to configure environment. Check the error messages above."
+
+- name: Create environment backup
+  copy:
+    src: "{{ deployment_path }}/.env"
+    dest: "{{ deployment_path }}/.env.backup"
+    remote_src: yes
+    mode: '0600'
+  when: env_file.stat.exists

@@ -1,0 +1,18 @@
+[lineblocs_servers]
+# Single server deployment
+lineblocs-main ansible_host=192.168.1.100 ansible_user=ubuntu ansible_ssh_private_key_file=~/.ssh/id_rsa
+
+# Multiple server deployment (for load balancing)
+# lineblocs-web1 ansible_host=192.168.1.101 ansible_user=ubuntu
+# lineblocs-web2 ansible_host=192.168.1.102 ansible_user=ubuntu
+# lineblocs-voip1 ansible_host=192.168.1.103 ansible_user=ubuntu
+
+[all:vars]
+ansible_python_interpreter=/usr/bin/python3
+ansible_ssh_common_args='-o StrictHostKeyChecking=no'
+
+# For password authentication (less secure)
+# ansible_ssh_pass=your_password_here
+
+# For key-based authentication (recommended)
+# ansible_ssh_private_key_file=~/.ssh/id_rsa

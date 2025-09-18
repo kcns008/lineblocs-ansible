@@ -1,0 +1,25 @@
+# Production environment variables
+---
+deployment_domain: "lineblocs-prod.example.com"
+letsencrypt_email: "admin@example.com"
+lineblocs_version: "v1.2.3"  # Use specific version tags for production
+
+# External database for production
+use_external_db: true
+db_host: "db.lineblocs-prod.example.com"
+db_user: "lineblocs_prod"
+db_name: "lineblocs_prod"
+db_opensips_database: "opensips_prod"
+
+# Strong passwords (generate securely)
+db_password: "CHANGE_THIS_STRONG_PASSWORD"
+db_root_password: "CHANGE_THIS_ROOT_PASSWORD"
+lineblocs_key: "CHANGE_THIS_64_CHAR_HEX_KEY"
+
+# VoIP configuration
+rtpproxy_ipv4: "10.0.0.100"  # Internal IP for RTP proxy
+ami_password: "CHANGE_THIS_AMI_PASSWORD"
+ari_password: "CHANGE_THIS_ARI_PASSWORD"
+
+# Production settings
+ari_log_level: "WARNING"

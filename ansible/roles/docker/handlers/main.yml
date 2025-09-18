@@ -1,0 +1,13 @@
+---
+# Handlers for Docker role
+- name: restart docker
+  systemd:
+    name: docker
+    state: restarted
+    daemon_reload: yes
+  listen: restart docker
+
+- name: reload systemd
+  systemd:
+    daemon_reload: yes
+  listen: reload systemd

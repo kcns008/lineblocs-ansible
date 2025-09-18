@@ -1,0 +1,37 @@
+# Linode-specific variables for Lineblocs deployment
+---
+# Linode Cloud Configuration
+deployment_domain: "yourdomain.com"
+letsencrypt_email: "admin@yourdomain.com"
+
+# Linode Networking
+rtpproxy_ipv4: "127.0.0.1"  # Use internal IP for better performance
+
+# Database Configuration
+use_external_db: false  # Linode doesn't have managed MySQL, use included container
+
+# Linode-specific settings
+lineblocs_version: "master"
+linode_region: "us-east"
+
+# Security (will be auto-generated if not set)
+# lineblocs_key: "your-secure-64-char-key"
+# db_password: "your-secure-db-password"
+# db_root_password: "your-secure-root-password"
+# ami_password: "your-secure-ami-password"
+# ari_password: "your-secure-ari-password"
+
+# Linode Tags
+linode_tags:
+  - "environment:production"
+  - "project:lineblocs"
+  - "owner:your-team"
+
+# Monitoring (Linode has limited monitoring, consider external solutions)
+enable_monitoring: false
+
+# Backup Configuration
+backup_schedule: "daily"
+backup_retention_days: 30
+# Linode doesn't have built-in object storage, consider external backup solutions
+# backup_destination: "s3://your-backup-bucket"  # Use AWS S3 or similar

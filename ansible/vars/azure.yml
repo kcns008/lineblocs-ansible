@@ -1,0 +1,41 @@
+# Azure-specific variables for Lineblocs deployment
+---
+# Azure Cloud Configuration
+deployment_domain: "yourdomain.com"
+letsencrypt_email: "admin@yourdomain.com"
+
+# Azure Networking
+rtpproxy_ipv4: "127.0.0.1"  # Use internal IP for better performance
+
+# Database Configuration (use Azure Database for MySQL for production)
+use_external_db: false  # Set to true when using Azure Database
+# db_host: "lineblocs-db.mysql.database.azure.com"
+
+# Azure-specific settings
+lineblocs_version: "master"
+azure_subscription_id: "your-subscription-id"
+azure_resource_group: "lineblocs-rg"
+azure_location: "East US"
+
+# Security (will be auto-generated if not set)
+# lineblocs_key: "your-secure-64-char-key"
+# db_password: "your-secure-db-password"
+# db_root_password: "your-secure-root-password"
+# ami_password: "your-secure-ami-password"
+# ari_password: "your-secure-ari-password"
+
+# Azure Resource Tags
+azure_tags:
+  Environment: "production"
+  Project: "lineblocs"
+  Owner: "your-team"
+
+# Monitoring
+enable_azure_monitor: true
+log_analytics_workspace: "lineblocs-workspace"
+
+# Backup Configuration
+backup_schedule: "daily"
+backup_retention_days: 30
+azure_storage_account: "lineblocsstorage"
+azure_backup_container: "backups"
