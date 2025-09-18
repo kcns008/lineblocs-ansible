@@ -487,27 +487,33 @@ pytest -v --hosts=ansible://test-server -i inventory-test.ini test_lineblocs.py
 
 ### 2. CI/CD Integration
 
-```yaml
-# .gitlab-ci.yml example
-stages:
-  - test
-  - deploy
+The repository includes a comprehensive GitHub Actions workflow (`.github/workflows/test.yml`) that provides:
 
-test_ansible:
-  stage: test
-  script:
-    - pip install ansible ansible-lint
-    - ansible-lint deploy.yml
-    - ansible-playbook -i inventory-test.ini --check deploy.yml
+**Automated Testing Pipeline:**
+- Syntax checks and linting
+- Unit tests with automated test runner
+- Security tests and validation
+- Integration tests with Docker
+- Performance tests and monitoring
+- Test reporting with artifacts
 
-deploy_test:
-  stage: deploy
-  script:
-    - ansible-playbook -i inventory-test.ini deploy.yml
-  environment:
-    name: test
-    url: https://test.lineblocs.local
-```
+**Deployment Workflows:**
+- Staging deployment on `develop` branch
+- Production deployment on `main` branch
+- Environment-specific configurations
+- Secure secret management
+
+**Key Features:**
+- Parallel test execution
+- Artifact retention for test results
+- Conditional deployment based on test results
+- Comprehensive test summary generation
+
+**To enable CI/CD:**
+1. Configure GitHub repository secrets (ANSIBLE_VAULT_PASSWORD, etc.)
+2. Set up environment protection rules
+3. Configure deployment inventory files
+4. Enable GitHub Actions in repository settings
 
 ### 3. Automated Test Suite
 

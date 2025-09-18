@@ -97,13 +97,12 @@ notifications:
 
 # CI/CD integration
 ci_cd:
-  gitlab_ci:
-    enabled: false
-    pipeline_file: ".gitlab-ci.yml"
-  
   github_actions:
-    enabled: false
+    enabled: true
     workflow_file: ".github/workflows/test.yml"
+    auto_deploy:
+      staging: true
+      production: true
   
   jenkins:
     enabled: false
