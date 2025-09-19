@@ -1,0 +1,17 @@
+---
+# Ansible playbook for checking Docker Compose services status
+- name: Check Docker Compose Services Status
+  hosts: lineblocs_servers
+  become: yes
+  vars_files:
+    - vars/main.yml
+    - [vars/aws.yml, vars/aws.yml]
+    - [vars/gcp.yml, vars/gcp.yml]
+    - [vars/azure.yml, vars/azure.yml]
+    - [vars/linode.yml, vars/linode.yml]
+  
+  tasks:
+    - name: Include Docker Compose status role
+      include_role:
+        name: docker-compose
+        tasks_from: status

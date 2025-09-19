@@ -1,0 +1,51 @@
+---
+# Docker Compose stop tasks
+- name: Change to deployment directory
+  command: cd {{ deployment_path }}
+  changed_when: false
+  check_mode: no
+
+- name: Check current services status
+  command: docker-compose ps
+  args:
+    chdir: "{{ deployment_path }}"
+  register: before_status
+  changed_when: false
+
+- name: Display services before stopping
+  debug:
+    msg: |
+      Services before stopping:
+      {{ before_status.stdout }}
+
+- name: Stop all Docker Compose services
+  command: docker-compose down
+  args:
+    chdir: "{{ deployment_path }}"
+  register: stop_result
+  changed_when: "'Stopping' in stop_result.stdout or 'Removed' in stop_result.stdout"
+
+- name: Stop services and remove volumes (optional)
+  command: docker-compose down -v
+  args:
+    chdir: "{{ deployment_path }}"
+  register: stop_volumes_result
+  changed_when: "'Removing' in stop_volumes_result.stdout"
+  when: remove_volumes | default(false)
+
+- name: Verify services are stopped
+  command: docker-compose ps
+  args:
+    chdir: "{{ deployment_path }}"
+  register: final_status
+  changed_when: false
+  failed_when: false
+
+- name: Display final status
+  debug:
+    msg: |
+      Services stopped successfully!
+      Final status:
+      {{ final_status.stdout }}
+      
+      All Docker Compose services have been stopped.

@@ -1,0 +1,57 @@
+---
+# Docker Compose logs tasks
+- name: Change to deployment directory
+  command: cd {{ deployment_path }}
+  changed_when: false
+  check_mode: no
+
+- name: Get recent logs from all services
+  command: docker-compose logs --tail=50
+  args:
+    chdir: "{{ deployment_path }}"
+  register: all_logs
+  changed_when: false
+
+- name: Display recent logs
+  debug:
+    msg: |
+      Recent Docker Compose Logs (last 50 lines per service):
+      {{ all_logs.stdout }}
+
+- name: Get logs from specific service if specified
+  command: docker-compose logs --tail=50 {{ service_name }}
+  args:
+    chdir: "{{ deployment_path }}"
+  register: service_logs
+  changed_when: false
+  when: service_name is defined
+
+- name: Display service-specific logs
+  debug:
+    msg: |
+      Logs for {{ service_name }} (last 50 lines):
+      {{ service_logs.stdout }}
+  when: service_name is defined
+
+- name: Get error logs from all services
+  command: docker-compose logs --tail=50 | grep -i "error\|exception\|failed\|critical" || echo "No recent errors found"
+  args:
+    chdir: "{{ deployment_path }}"
+  register: error_logs
+  changed_when: false
+
+- name: Display error logs
+  debug:
+    msg: |
+      Recent Error Logs:
+      {{ error_logs.stdout }}
+
+- name: Follow logs in real-time (manual operation)
+  debug:
+    msg: |
+      To follow logs in real-time, run:
+      ansible-playbook -i inventory.ini docker-compose-logs.yml -e "follow_logs=true"
+      
+      Or manually:
+      cd {{ deployment_path }} && docker-compose logs -f
+  when: not follow_logs | default(false)

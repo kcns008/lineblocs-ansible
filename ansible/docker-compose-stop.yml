@@ -1,0 +1,20 @@
+---
+# Ansible playbook for stopping Docker Compose services
+- name: Stop Docker Compose Services
+  hosts: lineblocs_servers
+  become: yes
+  vars_files:
+    - vars/main.yml
+    - [vars/aws.yml, vars/aws.yml]
+    - [vars/gcp.yml, vars/gcp.yml]
+    - [vars/azure.yml, vars/azure.yml]
+    - [vars/linode.yml, vars/linode.yml]
+  
+  vars:
+    remove_volumes: false  # Set to true to remove volumes
+  
+  tasks:
+    - name: Include Docker Compose stop role
+      include_role:
+        name: docker-compose
+        tasks_from: stop

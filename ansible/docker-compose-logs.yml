@@ -1,0 +1,21 @@
+---
+# Ansible playbook for viewing Docker Compose logs
+- name: View Docker Compose Logs
+  hosts: lineblocs_servers
+  become: yes
+  vars_files:
+    - vars/main.yml
+    - [vars/aws.yml, vars/aws.yml]
+    - [vars/gcp.yml, vars/gcp.yml]
+    - [vars/azure.yml, vars/azure.yml]
+    - [vars/linode.yml, vars/linode.yml]
+  
+  vars:
+    service_name: ""  # Specify service name for logs (optional)
+    follow_logs: false  # Set to true for real-time log following
+  
+  tasks:
+    - name: Include Docker Compose logs role
+      include_role:
+        name: docker-compose
+        tasks_from: logs

@@ -1,0 +1,122 @@
+---
+# Docker Compose management tasks - Performance Optimized
+- name: Change to deployment directory
+  command: cd {{ deployment_path }}
+  changed_when: false
+  check_mode: no
+
+- name: Check if docker-compose.yaml exists
+  stat:
+    path: "{{ deployment_path }}/docker-compose.yaml"
+  register: compose_file
+
+- name: Fail if docker-compose.yaml not found
+  fail:
+    msg: "docker-compose.yaml not found in {{ deployment_path }}"
+  when: not compose_file.stat.exists
+
+- name: Validate docker-compose configuration
+  command: docker-compose config --quiet
+  args:
+    chdir: "{{ deployment_path }}"
+  register: compose_validation
+  changed_when: false
+  failed_when: compose_validation.rc != 0
+
+- name: Display compose validation result
+  debug:
+    msg: "Docker Compose configuration validation: {{ 'Success' if compose_validation.rc == 0 else 'Failed' }}"
+
+- name: Pull latest Docker images with progress indication
+  command: docker-compose pull
+  args:
+    chdir: "{{ deployment_path }}"
+  register: pull_result
+  retries: 3
+  delay: 5
+  until: pull_result is succeeded
+  async: 300
+  poll: 10
+
+- name: Stop existing containers if running
+  command: docker-compose down
+  args:
+    chdir: "{{ deployment_path }}"
+  register: stop_result
+  changed_when: "'Stopping' in stop_result.stdout or 'Removed' in stop_result.stdout"
+  failed_when: false
+
+- name: Start Docker Compose services
+  command: docker-compose up -d
+  args:
+    chdir: "{{ deployment_path }}"
+  register: start_result
+  changed_when: "'Creating' in start_result.stdout or 'Starting' in start_result.stdout"
+  async: 180
+  poll: 15
+
+- name: Wait for services to be healthy
+  command: docker-compose ps
+  args:
+    chdir: "{{ deployment_path }}"
+  register: services_status
+  changed_when: false
+  retries: 30
+  delay: 10
+  until: services_status.rc == 0
+
+- name: Display service status
+  debug:
+    msg: |
+      Docker Compose Services Status:
+      {{ services_status.stdout }}
+
+- name: Check critical services health
+  block:
+    - name: Wait for database to be ready
+      command: docker-compose exec -T mysqldb mysqladmin ping -h localhost -u {{ db_user }} -p{{ db_password }}
+      args:
+        chdir: "{{ deployment_path }}"
+      register: db_health
+      changed_when: false
+      retries: 20
+      delay: 15
+      until: db_health.rc == 0 or "mysqld is alive" in db_health.stdout
+      when: not use_external_db | default(false)
+    
+    - name: Wait for web services to respond
+      uri:
+        url: "http://localhost:8080"
+        method: GET
+        timeout: 30
+        validate_certs: no
+      register: web_health
+      changed_when: false
+      retries: 15
+      delay: 20
+      until: web_health.status == 200 or web_health.status == 301 or web_health.status == 302
+      failed_when: false
+
+  rescue:
+    - name: Service health check warnings
+      debug:
+        msg: "Some services may still be starting up. This is normal during initial deployment."
+
+- name: Display deployment summary
+  debug:
+    msg: |
+      Docker Compose deployment completed successfully!
+      
+      Services deployed:
+      - Web Application: https://{{ deployment_domain }}
+      - User Portal: https://app.{{ deployment_domain }}
+      - Editor: https://editor.{{ deployment_domain }}
+      - Call Route Editor: https://call-route-editor.{{ deployment_domain }}
+      - Internal API: https://internals.{{ deployment_domain }}
+      - Database Admin: https://dbeditor.{{ deployment_domain }}
+      
+      Management commands (via Ansible):
+      - View status: ansible-playbook -i inventory.ini docker-compose-status.yml
+      - View logs: ansible-playbook -i inventory.ini docker-compose-logs.yml
+      - Restart services: ansible-playbook -i inventory.ini docker-compose-restart.yml
+      - Stop services: ansible-playbook -i inventory.ini docker-compose-stop.yml

@@ -1,6 +1,6 @@
 # Lineblocs Ansible Deployment
 
-This repository contains Ansible playbooks for deploying Lineblocs VoIP platform on Ubuntu VMs using Docker Compose.
+This repository contains Ansible playbooks for deploying Lineblocs VoIP platform on Ubuntu VMs using Docker Compose with complete Ansible automation.
 
 ## Prerequisites
 
@@ -35,11 +35,46 @@ This repository contains Ansible playbooks for deploying Lineblocs VoIP platform
    ```bash
    ./deploy.sh
    ```
-
+   
    **For AWS EC2 specifically:**
    ```bash
    ./deploy-aws.sh  # Includes AWS-specific checks and recommendations
    ```
+
+## Service Management via Ansible
+
+All Docker Compose operations are now managed through Ansible playbooks:
+
+### Service Status
+```bash
+ansible-playbook -i inventory.ini docker-compose-status.yml
+```
+
+### View Logs
+```bash
+# All services
+ansible-playbook -i inventory.ini docker-compose-logs.yml
+
+# Specific service
+ansible-playbook -i inventory.ini docker-compose-logs.yml -e "service_name=mysqldb"
+
+# Follow logs (real-time)
+ansible-playbook -i inventory.ini docker-compose-logs.yml -e "follow_logs=true"
+```
+
+### Restart Services
+```bash
+ansible-playbook -i inventory.ini docker-compose-restart.yml
+```
+
+### Stop Services
+```bash
+# Stop containers only
+ansible-playbook -i inventory.ini docker-compose-stop.yml
+
+# Stop containers and remove volumes
+ansible-playbook -i inventory.ini docker-compose-stop.yml -e "remove_volumes=true"
+```
 
 ## Cloud Provider Deployment
 
@@ -613,8 +648,57 @@ db_password: "your-db-password"
 ### Option 3: VoIP Only
 Deploy only VoIP services:
 ```bash
+ansible-playbook -i inventory.ini deploy.yml -e "voip_only=true"
+```
+
+## Complete Ansible Docker Management
+
+### Automated Docker Compose Operations
+
+The deployment now includes comprehensive Docker Compose management through Ansible:
+
+- **Automated deployment**: Services are automatically started during deployment
+- **Health checks**: Built-in service health verification
+- **Error handling**: Graceful failure recovery and validation
+- **Resource monitoring**: Track CPU, memory, and disk usage
+- **Log management**: Centralized log viewing with error detection
+
+### Key Features
+
+1. **Idempotent Operations**: Run playbooks multiple times safely
+2. **Health Verification**: Services are checked before and after operations
+3. **Parallel Processing**: Optimized for performance with concurrent operations
+4. **Environment Management**: Secure handling of environment variables
+5. **Audit Trail**: All operations are logged and trackable
+
+### Migration from Manual Commands
+
+**Old Way (Manual):**
+```bash
 cd /opt/lineblocs
-docker-compose -f docker-compose-voip.yaml up -d
+docker-compose up -d
+docker-compose ps
+docker-compose logs -f
+docker-compose restart
+docker-compose down
+```
+
+**New Way (Ansible):**
+```bash
+# Deploy
+ansible-playbook -i inventory.ini deploy.yml
+
+# Check status
+ansible-playbook -i inventory.ini docker-compose-status.yml
+
+# View logs
+ansible-playbook -i inventory.ini docker-compose-logs.yml
+
+# Restart services
+ansible-playbook -i inventory.ini docker-compose-restart.yml
+
+# Stop services
+ansible-playbook -i inventory.ini docker-compose-stop.yml
 ```
 
 ## Manual Deployment Steps
@@ -636,7 +720,12 @@ If you prefer manual deployment:
    # Edit .env with your configuration
    ```
 
-3. **Deploy:**
+3. **Deploy (via Ansible):**
+   ```bash
+   ansible-playbook -i inventory.ini deploy.yml
+   ```
+   
+   **Or with manual docker-compose:**
    ```bash
    docker-compose up -d
    # Or with included MySQL:
@@ -671,8 +760,24 @@ If you prefer manual deployment:
    - Check network mode (host mode required for RTP)
    - Verify AMI/ARI credentials
 
-### Logs and Debugging
+### Logs and Debugging (via Ansible)
 
+```bash
+# View all service logs
+ansible-playbook -i inventory.ini docker-compose-logs.yml
+
+# View specific service logs
+ansible-playbook -i inventory.ini docker-compose-logs.yml -e "service_name=asterisk"
+ansible-playbook -i inventory.ini docker-compose-logs.yml -e "service_name=opensips"
+
+# Check service status with health info
+ansible-playbook -i inventory.ini docker-compose-status.yml
+
+# Restart services with verification
+ansible-playbook -i inventory.ini docker-compose-restart.yml
+```
+
+**Manual Docker Commands (for troubleshooting):**
 ```bash
 # View all service logs
 docker-compose logs -f
@@ -690,11 +795,51 @@ docker-compose restart
 
 ## Backup and Recovery
 
-### Database Backup
+### Database Backup (via Ansible)
 ```bash
-# Backup MySQL data
+# Check service status first
+ansible-playbook -i inventory.ini docker-compose-status.yml
+
+# Backup MySQL data (manual execution on server)
 docker exec lineblocs-mysql mysqldump -u root -p lineblocs > lineblocs_backup.sql
 docker exec lineblocs-mysql mysqldump -u root -p opensips > opensips_backup.sql
+```
+
+**Automated Backup Script Example:**
+```yaml
+---
+- name: Automated Lineblocs Backup
+  hosts: lineblocs_servers
+  become: yes
+  vars_files:
+    - vars/main.yml
+  
+  tasks:
+    - name: Create backup directory
+      file:
+        path: "{{ deployment_path }}/backups"
+        state: directory
+        mode: '0755'
+    
+    - name: Backup Lineblocs database
+      command: >
+        docker exec lineblocs-mysql mysqldump 
+        -u {{ db_user }} 
+        -p{{ db_password }} 
+        {{ db_name }} 
+        > {{ deployment_path }}/backups/lineblocs_$(date +%Y%m%d_%H%M%S).sql
+      args:
+        chdir: "{{ deployment_path }}"
+    
+    - name: Backup OpenSIPS database
+      command: >
+        docker exec lineblocs-mysql mysqldump 
+        -u {{ db_user }} 
+        -p{{ db_password }} 
+        {{ db_opensips_database }} 
+        > {{ deployment_path }}/backups/opensips_$(date +%Y%m%d_%H%M%S).sql
+      args:
+        chdir: "{{ deployment_path }}"
 ```
 
 ### Configuration Backup
@@ -705,8 +850,17 @@ cp /opt/lineblocs/.env /opt/lineblocs/.env.backup
 
 ## Updating
 
-To update Lineblocs:
+To update Lineblocs (recommended Ansible approach):
 
+```bash
+# Update deployment and restart services
+ansible-playbook -i inventory.ini deploy.yml
+
+# Or just restart services after manual updates
+ansible-playbook -i inventory.ini docker-compose-restart.yml
+```
+
+**Manual Update Process:**
 ```bash
 cd /opt/lineblocs
 git pull

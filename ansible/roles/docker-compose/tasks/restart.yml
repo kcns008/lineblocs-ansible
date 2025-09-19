@@ -1,0 +1,49 @@
+---
+# Docker Compose restart tasks
+- name: Change to deployment directory
+  command: cd {{ deployment_path }}
+  changed_when: false
+  check_mode: no
+
+- name: Check current services status
+  command: docker-compose ps
+  args:
+    chdir: "{{ deployment_path }}"
+  register: before_status
+  changed_when: false
+
+- name: Display before restart status
+  debug:
+    msg: |
+      Services before restart:
+      {{ before_status.stdout }}
+
+- name: Restart all services
+  command: docker-compose restart
+  args:
+    chdir: "{{ deployment_path }}"
+  register: restart_result
+  changed_when: "'Restarting' in restart_result.stdout or restart_result.rc != 0"
+
+- name: Wait for services to be ready after restart
+  pause:
+    seconds: 30
+  when: restart_result.changed
+
+- name: Check services status after restart
+  command: docker-compose ps
+  args:
+    chdir: "{{ deployment_path }}"
+  register: after_status
+  changed_when: false
+  retries: 10
+  delay: 10
+  until: after_status.rc == 0
+
+- name: Display after restart status
+  debug:
+    msg: |
+      Services after restart:
+      {{ after_status.stdout }}
+      
+      Restart operation completed successfully!

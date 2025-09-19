@@ -58,6 +58,7 @@
     - docker
     - lineblocs
     - environment
+    - docker-compose
     - dns
 
   post_tasks:
@@ -72,6 +73,12 @@
           - Call route editor: https://call-route-editor.{{ deployment_domain }}
           - Internal API: https://internals.{{ deployment_domain }}
           - Database admin: https://dbeditor.{{ deployment_domain }}
+
+          Service Management (via Ansible):
+          - Check status: ansible-playbook -i inventory.ini docker-compose-status.yml
+          - View logs: ansible-playbook -i inventory.ini docker-compose-logs.yml
+          - Restart services: ansible-playbook -i inventory.ini docker-compose-restart.yml
+          - Stop services: ansible-playbook -i inventory.ini docker-compose-stop.yml
 
           Next steps:
           1. Verify DNS propagation (may take up to 24 hours)

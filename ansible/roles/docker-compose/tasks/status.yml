@@ -1,0 +1,45 @@
+---
+# Docker Compose status check tasks
+- name: Change to deployment directory
+  command: cd {{ deployment_path }}
+  changed_when: false
+  check_mode: no
+
+- name: Check Docker Compose services status
+  command: docker-compose ps
+  args:
+    chdir: "{{ deployment_path }}"
+  register: compose_ps
+  changed_when: false
+
+- name: Display services status
+  debug:
+    msg: |
+      Docker Compose Services Status:
+      {{ compose_ps.stdout }}
+
+- name: Check container health
+  command: docker-compose ps --format "table {{.Service}}\t{{.Status}}\t{{.Ports}}"
+  args:
+    chdir: "{{ deployment_path }}"
+  register: health_status
+  changed_when: false
+
+- name: Display health status
+  debug:
+    msg: |
+      Container Health Status:
+      {{ health_status.stdout }}
+
+- name: Get system resource usage
+  command: docker stats --no-stream --format "table {{.Container}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.NetIO}}\t{{.BlockIO}}"
+  register: resource_usage
+  changed_when: false
+  failed_when: false
+
+- name: Display resource usage
+  debug:
+    msg: |
+      System Resource Usage:
+      {{ resource_usage.stdout }}
+  when: resource_usage.stdout != ""

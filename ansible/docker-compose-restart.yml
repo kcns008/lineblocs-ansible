@@ -1,0 +1,17 @@
+---
+# Ansible playbook for restarting Docker Compose services
+- name: Restart Docker Compose Services
+  hosts: lineblocs_servers
+  become: yes
+  vars_files:
+    - vars/main.yml
+    - [vars/aws.yml, vars/aws.yml]
+    - [vars/gcp.yml, vars/gcp.yml]
+    - [vars/azure.yml, vars/azure.yml]
+    - [vars/linode.yml, vars/linode.yml]
+  
+  tasks:
+    - name: Include Docker Compose restart role
+      include_role:
+        name: docker-compose
+        tasks_from: restart
